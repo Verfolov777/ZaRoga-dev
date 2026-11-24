@@ -174,7 +174,7 @@ export default function App() {
         </nav>
 
         <div className="px-5 py-4 text-[11px] text-neutral-600">
-          v{appVersion ?? "0.5.1"}
+          v{appVersion ?? "0.5.2"}
         </div>
       </aside>
 

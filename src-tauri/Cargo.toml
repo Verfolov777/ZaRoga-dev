@@ -1,6 +1,6 @@
 [package]
 name = "zaroga"
-version = "0.5.1"
+version = "0.5.2"
 description = "ZaRoga — Dota 2 Custom Menu & Audio Studio"
 authors = ["ZaRoga"]
 edition = "2021"

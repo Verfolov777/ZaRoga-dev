@@ -9,6 +9,7 @@ use crate::error::AppResult;
 use crate::ipc_contracts::AppPaths;
 
 const APP_DIR: &str = "ZaRoga";
+const LOCAL_DIR: &str = "ZaRogaData";
 const PORTABLE_DIR: &str = "ZaRoga-data";
 
 fn exe_dir() -> PathBuf {
@@ -42,9 +43,9 @@ pub fn get_app_paths() -> AppResult<AppPaths> {
         portable: false,
         backgrounds_dir: docs.join(APP_DIR).to_string_lossy().into_owned(),
         settings_dir: cfg.join(APP_DIR).to_string_lossy().into_owned(),
-        logs_dir: local.join(APP_DIR).to_string_lossy().into_owned(),
+        logs_dir: local.join(LOCAL_DIR).to_string_lossy().into_owned(),
         temp_dir: local
-            .join(APP_DIR)
+            .join(LOCAL_DIR)
             .join("temp")
             .to_string_lossy()
             .into_owned(),

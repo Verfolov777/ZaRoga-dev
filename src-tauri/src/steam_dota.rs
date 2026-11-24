@@ -1284,7 +1284,7 @@ fn clear_state() -> AppResult<()> {
 }
 
 /// Append diagnostics for the last install to
-/// `%LOCALAPPDATA%\ZaRoga\install.log`. Kept intentionally small and
+/// `%LOCALAPPDATA%\ZaRogaData\install.log`. Kept intentionally small and
 /// path-only (no game content), so users can attach it to a bug report.
 fn append_install_log(lines: &[String]) {
     let Ok(paths) = crate::paths::get_app_paths() else {
