@@ -1,0 +1,116 @@
+name: Release
+
+# Публикация релиза: NSIS (Windows) + deb/AppImage (Linux),
+# подпись updater-артефактов и генерация latest.json.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  precheck:
+    name: Check signing secrets
+    runs-on: ubuntu-latest
+    steps:
+      # Без приватного ключа tauri build упадёт ПОСЛЕ долгой компиляции
+      # (createUpdaterArtifacts=true + plugins.updater.pubkey требуют подпись).
+      # Проверяем заранее, чтобы не тратить минуты раннеров.
+      - name: Verify TAURI_SIGNING_PRIVATE_KEY is configured
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Set repository secret TAURI_SIGNING_PRIVATE_KEY (and TAURI_SIGNING_PRIVATE_KEY_PASSWORD if the key has one) before running the release workflow."
+            exit 1
+          fi
+
+  publish-tauri:
+    needs: precheck
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            platform: windows-latest
+            args: --target x86_64-pc-windows-msvc --bundles nsis
+            prefer_nsis: true
+          - name: Linux x64
+            platform: ubuntu-22.04
+            args: --target x86_64-unknown-linux-gnu --bundles deb,appimage
+            prefer_nsis: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'ubuntu-22.04' && 'x86_64-unknown-linux-gnu' || 'x86_64-pc-windows-msvc' }}
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            patchelf \
+            xdg-utils
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+          key: ${{ matrix.platform }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      # Сборка фронтенда выполняется через beforeBuildCommand в tauri.conf.json.
+
+      - name: Build and publish Tauri app
+        uses: tauri-apps/tauri-action@v1
+        env:
+          # Для публикации в ДРУГОЙ репозиторий (по RELEASING.md это Verfolov777/ZaRoga)
+          # нужен PAT с правом contents:write на него — GITHUB_TOKEN туда доступа не имеет.
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          # projectPath не нужен: стандартный layout определяется автоматически.
+          # Кросс-репозиторная публикация (опционально, через repository variables):
+          #   RELEASE_OWNER=Verfolov777, RELEASE_REPO=ZaRoga, RELEASE_COMMITISH=main
+          # RELEASE_COMMITISH обязателен для чужого репо: тег нельзя создать на SHA
+          # коммита из ZaRoga-dev, которого нет в ZaRoga.
+          owner: ${{ vars.RELEASE_OWNER }}
+          repo: ${{ vars.RELEASE_REPO }}
+          releaseCommitish: ${{ vars.RELEASE_COMMITISH }}
+          tagName: v__VERSION__
+          releaseName: 'ZaRoga __VERSION__'
+          # Черновик: человек проверяет артефакты и публикует вручную.
+          # releases/latest (endpoint апдейтера) начнёт отдавать релиз после публикации.
+          releaseDraft: true
+          prerelease: false
+          generateReleaseNotes: true
+          args: ${{ matrix.args }}
+          uploadPlainBinary: true
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: '${{ matrix.name }}-[bundle]'
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: ${{ matrix.prefer_nsis }}
+          retryAttempts: 3

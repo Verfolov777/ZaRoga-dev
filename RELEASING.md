@@ -2,6 +2,8 @@
 
 Releases are published to the public repository `Verfolov777/ZaRoga`; the source stays in `Verfolov777/ZaRoga-dev`.
 
+For the GitHub Actions build/release process, required secrets, and manual run instructions, see [`.github/WORKFLOWS.md`](.github/WORKFLOWS.md). The manual process below remains the fallback.
+
 ## 1. Bump the version
 
 Update the same version in:
