@@ -1,0 +1,11 @@
+node_modules
+dist
+src-tauri/target
+*.log
+.DS_Store
+ZaRoga.exe
+*.pdb
+*.d
+exceptions.txt
+ZaRoga-data
+inbox/

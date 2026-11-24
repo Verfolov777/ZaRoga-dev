@@ -1,0 +1,49 @@
+[package]
+name = "zaroga"
+version = "0.5.0"
+description = "ZaRoga — Dota 2 Custom Menu & Audio Studio"
+authors = ["ZaRoga"]
+edition = "2021"
+rust-version = "1.77"
+
+# The executable and the internal crate share the ZaRoga name.
+[[bin]]
+name = "ZaRoga"
+path = "src/main.rs"
+
+[lib]
+name = "zaroga_lib"
+crate-type = ["rlib"]
+
+# Required for production builds: `tauri dev` excludes it (dev mode, assets
+# served from devUrl), while `tauri build` / `cargo build --features custom-protocol`
+# include it (prod mode, assets embedded). DO NOT REMOVE — see tauri-macros
+# `generate_context!` which reads `cfg!(not(feature = "custom-protocol"))`.
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+winreg = "0.52"
+sysinfo = "0.30"
+rfd = "0.14"
+ureq = { version = "2", features = ["json"] }
+sha2 = "0.10"
+md-5 = "0.10"
+crc32fast = "1"
+ed25519-dalek = { version = "2", features = ["pkcs8"] }
+hex = "0.4"
+dirs = "5"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
