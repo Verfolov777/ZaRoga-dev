@@ -9,6 +9,8 @@ import {
 import type { DotaInstallInfo, FfmpegStatus, ProcessState } from "./types/ipc";
 import { IconCreate, IconLibrary, IconSettings } from "./components/icons";
 import ToastHost from "./components/Toast";
+import UpdateBanner from "./components/UpdateBanner";
+import { useUpdaterStore } from "./store/updater";
 import Create from "./pages/Create";
 import Library from "./pages/Library";
 import Settings from "./pages/Settings";
@@ -54,6 +56,33 @@ export default function App() {
   const [dotaInfo, setDotaInfo] = useState<DotaInstallInfo | null>(null);
   const [process, setProcess] = useState<ProcessState | null>(null);
   const [ffmpeg, setFfmpeg] = useState<FfmpegStatus | null>(null);
+  const appVersion = useUpdaterStore((s) => s.currentVersion);
+  const initUpdater = useUpdaterStore((s) => s.init);
+  const checkForUpdates = useUpdaterStore((s) => s.check);
+
+  useEffect(() => {
+    void initUpdater();
+  }, [initUpdater]);
+
+  useEffect(() => {
+    const enabled = () => localStorage.getItem("zaroga.auto_update") !== "false";
+    if (!enabled()) return;
+
+    const first = window.setTimeout(() => {
+      if (enabled()) void checkForUpdates({ silent: true });
+    }, 3000);
+    const interval = window.setInterval(
+      () => {
+        if (enabled()) void checkForUpdates({ silent: true });
+      },
+      6 * 60 * 60 * 1000,
+    );
+
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, [checkForUpdates]);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,7 +145,7 @@ export default function App() {
       <aside className="flex w-56 shrink-0 flex-col border-r border-neutral-800 bg-dota-panel">
         <div className="flex items-center gap-2.5 px-5 py-5">
           <div className="flex h-8 w-8 items-center justify-center rounded bg-dota-red text-sm font-bold text-white">
-            M
+            Z
           </div>
           <div>
             <p className="text-sm font-semibold leading-tight text-neutral-100">
@@ -144,7 +173,9 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="px-5 py-4 text-[11px] text-neutral-600">v0.5.0</div>
+        <div className="px-5 py-4 text-[11px] text-neutral-600">
+          v{appVersion ?? "0.5.1"}
+        </div>
       </aside>
 
       {/* Main */}
@@ -156,6 +187,8 @@ export default function App() {
             <StatusChip label={ffmpegLabel} color={ffmpegColor} />
           </div>
         </header>
+
+        <UpdateBanner />
 
         <main className="min-h-0 flex-1 overflow-hidden">
           {page === "create" && <Create />}

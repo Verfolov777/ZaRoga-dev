@@ -184,8 +184,12 @@ export const cs: Record<string, string> = {
   "settings.updates.available": "Je k dispozici nová verze.",
   "settings.updates.current": "Aktuální",
   "settings.updates.latest": "Nejnovější",
-  "settings.updates.download": "Stáhnout",
+  "settings.updates.download": "Aktualizovat",
+  "settings.updates.downloading": "Stahování",
+  "settings.updates.error": "Kontrola aktualizací se nezdařila",
+  "settings.updates.installHint": "Aplikace se zavře a restartuje kvůli instalaci.",
   "settings.updates.notes": "Poznámky k vydání",
+  "updates.banner.available": "Je dostupná ZaRoga {version}",
   "settings.clean.title": "Obnovit Dota",
   "settings.clean.description":
     "Odeberte vlastní pozadí a obnovte původní stav Dota.",

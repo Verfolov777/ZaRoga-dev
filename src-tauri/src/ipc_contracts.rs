@@ -460,19 +460,6 @@ pub struct Recipe {
 }
 
 // ---------------------------------------------------------------------------
-// Updater
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UpdateInfo {
-    pub update_available: bool,
-    pub current_version: String,
-    pub latest_version: String,
-    pub notes: String,
-    pub download_url: Option<String>,
-}
-
-// ---------------------------------------------------------------------------
 // Progress
 // ---------------------------------------------------------------------------
 

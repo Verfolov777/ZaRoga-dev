@@ -184,8 +184,12 @@ export const ru: Record<string, string> = {
   "settings.updates.available": "Доступна новая версия.",
   "settings.updates.current": "Текущая",
   "settings.updates.latest": "Последняя",
-  "settings.updates.download": "Скачать",
+  "settings.updates.download": "Обновить сейчас",
+  "settings.updates.downloading": "Загрузка",
+  "settings.updates.error": "Не удалось проверить обновление",
+  "settings.updates.installHint": "Приложение закроется и перезапустится для установки.",
   "settings.updates.notes": "Примечания к выпуску",
+  "updates.banner.available": "Доступна ZaRoga {version}",
   "settings.clean.title": "Восстановить Dota",
   "settings.clean.description":
     "Удалите пользовательский фон и верните Dota исходный вид.",

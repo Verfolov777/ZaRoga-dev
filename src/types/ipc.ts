@@ -218,14 +218,6 @@ export interface Recipe {
   scene: unknown;
 }
 
-export interface UpdateInfo {
-  update_available: boolean;
-  current_version: string;
-  latest_version: string;
-  notes: string;
-  download_url: string | null;
-}
-
 export interface ProgressEvent {
   task_id: string;
   stage: string;

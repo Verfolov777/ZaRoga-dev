@@ -1,6 +1,6 @@
 [package]
 name = "zaroga"
-version = "0.5.0"
+version = "0.5.1"
 description = "ZaRoga — Dota 2 Custom Menu & Audio Studio"
 authors = ["ZaRoga"]
 edition = "2021"
@@ -27,17 +27,17 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "1"
 winreg = "0.52"
 sysinfo = "0.30"
 rfd = "0.14"
-ureq = { version = "2", features = ["json"] }
 sha2 = "0.10"
 md-5 = "0.10"
 crc32fast = "1"
-ed25519-dalek = { version = "2", features = ["pkcs8"] }
 hex = "0.4"
 dirs = "5"
 

@@ -11,7 +11,6 @@ mod paths;
 mod sharing;
 mod source2;
 mod steam_dota;
-mod updater;
 mod workshop;
 
 use error::AppError;
@@ -156,13 +155,6 @@ fn resolve_recipe_source(recipe: Recipe) -> Result<String, AppError> {
     sharing::resolve_recipe_source(&recipe)
 }
 
-// --- Updater ---------------------------------------------------------------
-
-#[tauri::command]
-fn check_updates(app: AppHandle) -> Result<UpdateInfo, AppError> {
-    updater::check_updates(&app)
-}
-
 // --- Native file dialogs ---------------------------------------------------
 
 #[tauri::command]
@@ -206,6 +198,8 @@ fn pick_save_path(default_name: Option<String>) -> Option<String> {
 pub fn run() {
     let _ = paths::ensure_dirs();
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             get_app_paths,
             detect_dota,
@@ -231,7 +225,6 @@ pub fn run() {
             export_recipe,
             import_recipe,
             resolve_recipe_source,
-            check_updates,
             pick_video_file,
             pick_audio_files,
             pick_image_file,

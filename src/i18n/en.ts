@@ -193,8 +193,12 @@ export const en: Record<string, string> = {
   "settings.updates.available": "A new version is available.",
   "settings.updates.current": "Current",
   "settings.updates.latest": "Latest",
-  "settings.updates.download": "Download",
+  "settings.updates.download": "Update now",
+  "settings.updates.downloading": "Downloading",
+  "settings.updates.error": "Could not check for updates",
+  "settings.updates.installHint": "The app will close and restart to install the update.",
   "settings.updates.notes": "Release notes",
+  "updates.banner.available": "ZaRoga {version} is available",
   "settings.clean.title": "Restore Dota",
   "settings.clean.description":
     "Remove the custom background and restore Dota to its original state.",

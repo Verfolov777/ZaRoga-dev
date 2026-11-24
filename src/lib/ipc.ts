@@ -25,7 +25,6 @@ import type {
   SaveBackgroundRequest,
   SceneRenderRequest,
   UiTheme,
-  UpdateInfo,
   VideoProbe,
   WorkshopItem,
 } from "../types/ipc";
@@ -90,10 +89,6 @@ export const exportRecipe = (recipe: Recipe, path: string) =>
 export const importRecipe = (path: string) => invoke<Recipe>("import_recipe", { path });
 export const resolveRecipeSource = (recipe: Recipe) =>
   invoke<string>("resolve_recipe_source", { recipe });
-
-// --- Updater -------------------------------------------------------
-
-export const checkUpdates = () => invoke<UpdateInfo>("check_updates");
 
 // --- Dialogs -------------------------------------------------------
 

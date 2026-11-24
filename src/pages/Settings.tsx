@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { useI18n, LANGUAGES } from "../i18n";
 import { toast } from "../store/toast";
+import { useUpdaterStore } from "../store/updater";
 import {
   checkFfmpeg,
   installFfmpeg,
   getAppPaths,
   uninstallBackground,
-  checkUpdates,
   onProgress,
 } from "../lib/ipc";
-import type { AppPaths, FfmpegStatus, UpdateInfo } from "../types/ipc";
+import type { AppPaths, FfmpegStatus } from "../types/ipc";
 import { errorMessage, isDotaRunningError } from "../components/util";
 import { Button, Panel, SectionHeader, Toggle } from "../components/ui";
 import { IconCheck, IconDownload, IconWarning } from "../components/icons";
@@ -31,11 +31,22 @@ export default function Settings() {
   const [installing, setInstalling] = useState(false);
   const [ffmpegProgress, setFfmpegProgress] = useState<number | null>(null);
   const [paths, setPaths] = useState<AppPaths | null>(null);
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [checking, setChecking] = useState(false);
   const [autoUpdate, setAutoUpdate] = useState(readAutoUpdate);
 
+  const updateStatus = useUpdaterStore((s) => s.status);
+  const update = useUpdaterStore((s) => s.update);
+  const updateError = useUpdaterStore((s) => s.error);
+  const updateProgress = useUpdaterStore((s) => s.progress);
+  const currentVersion = useUpdaterStore((s) => s.currentVersion);
+  const checkForUpdates = useUpdaterStore((s) => s.check);
+  const installUpdate = useUpdaterStore((s) => s.install);
+
+  const checking = updateStatus === "checking";
+  const installingUpdate =
+    updateStatus === "downloading" || updateStatus === "installing";
+
   useEffect(() => {
+    void useUpdaterStore.getState().init();
     void checkFfmpeg().then(setFfmpeg).catch(() => {});
     void getAppPaths().then(setPaths).catch(() => {});
   }, []);
@@ -81,14 +92,7 @@ export default function Settings() {
   }
 
   async function doCheckUpdates() {
-    setChecking(true);
-    try {
-      setUpdateInfo(await checkUpdates());
-    } catch (e) {
-      toast("error", errorMessage(e));
-    } finally {
-      setChecking(false);
-    }
+    await checkForUpdates();
   }
 
   async function doCleanDota() {
@@ -195,33 +199,71 @@ export default function Settings() {
 
         <Toggle checked={autoUpdate} onChange={setAutoUpdate} label={t("settings.updates.auto")} />
 
-        {updateInfo && (
+        {updateStatus === "error" && (
+          <div className="mt-4 space-y-1 rounded-md border border-red-500/30 bg-red-500/5 p-3.5 text-sm">
+            <p className="font-medium text-red-400">{t("settings.updates.error")}</p>
+            {updateError && (
+              <p className="break-words text-xs text-neutral-400">{updateError}</p>
+            )}
+          </div>
+        )}
+
+        {(update || updateStatus === "up-to-date") && (
           <div className="mt-4 space-y-2 rounded-md border border-neutral-800 bg-neutral-900 p-3.5 text-sm">
-            {updateInfo.update_available ? (
+            {update ? (
               <p className="font-medium text-dota-accent">{t("settings.updates.available")}</p>
             ) : (
               <p className="font-medium text-emerald-400">{t("settings.updates.upToDate")}</p>
             )}
             <p className="text-neutral-400">
               {t("settings.updates.current")}:{" "}
-              <span className="text-neutral-200">{updateInfo.current_version}</span>
-              {" · "}
-              {t("settings.updates.latest")}:{" "}
-              <span className="text-neutral-200">{updateInfo.latest_version}</span>
+              <span className="text-neutral-200">
+                {currentVersion ?? update?.currentVersion ?? "…"}
+              </span>
+              {update && (
+                <>
+                  {" · "}
+                  {t("settings.updates.latest")}:{" "}
+                  <span className="text-neutral-200">{update.version}</span>
+                </>
+              )}
             </p>
-            {updateInfo.notes && (
+            {update?.body && (
               <div>
                 <p className="text-xs uppercase tracking-wide text-neutral-500">
                   {t("settings.updates.notes")}
                 </p>
-                <p className="whitespace-pre-wrap text-neutral-300">{updateInfo.notes}</p>
+                <p className="whitespace-pre-wrap text-neutral-300">{update.body}</p>
               </div>
             )}
-            {updateInfo.update_available && updateInfo.download_url && (
-              <Button size="sm" variant="primary" onClick={() => window.open(updateInfo.download_url!)}>
-                <IconDownload size={14} />
-                {t("settings.updates.download")}
-              </Button>
+            {update && (
+              <div className="space-y-2 pt-1">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={installingUpdate}
+                  disabled={installingUpdate}
+                  onClick={() => void installUpdate()}
+                >
+                  <IconDownload size={14} />
+                  {installingUpdate
+                    ? `${t("settings.updates.downloading")}${
+                        updateProgress != null ? ` ${updateProgress}%` : ""
+                      }`
+                    : t("settings.updates.download")}
+                </Button>
+                {installingUpdate && updateProgress != null && (
+                  <div className="h-1.5 w-full overflow-hidden rounded bg-neutral-800">
+                    <div
+                      className="h-full bg-dota-accent transition-all"
+                      style={{ width: `${updateProgress}%` }}
+                    />
+                  </div>
+                )}
+                <p className="text-xs text-neutral-500">
+                  {t("settings.updates.installHint")}
+                </p>
+              </div>
             )}
           </div>
         )}
