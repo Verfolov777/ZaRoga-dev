@@ -21,6 +21,7 @@ Built on **Tauri v2 (Rust)** + **React 18 / TypeScript / TailwindCSS / Zustand**
 - **Menu modes**: with events (stock home page), without events (minimal home page), or cinema (no home-page buttons, video only). The monster-hoard “Show treasure” button is hidden in all modes.
 - **Side archives**: any `pakNN_dir.vpk` already in the language folder (e.g. `pak02_dir.vpk`) is moved aside while installed, so it cannot override the selected mode; it is restored on uninstall.
 - **Library**: preview, install/uninstall, edit, share `.zrbg` recipes, delete.
+- **Signed auto-updates** from the public release feed, with an in-app banner and install progress.
 - **One-click install** with automatic backups, and a clean "Back to clean Dota" uninstall.
 
 ---
@@ -69,7 +70,7 @@ src-tauri/
   src/media/             FFmpeg engine + loop finder + frame pipe (SA3)
   src/workshop.rs        Wallpaper Engine scanner (SA4)
   src/sharing.rs         .zrbg recipes (SA5)
-  src/updater.rs         auto-update check (SA5)
+  capabilities/          Tauri permissions (updater / process)
 ```
 
 ---
@@ -112,7 +113,7 @@ Produces:
 
 ### Portable mode
 
-Create a folder `ZaRoga-data` next to the exe; on launch the app detects it and redirects `backgrounds/settings/logs/temp` inside it. Data folders from earlier releases are migrated automatically. Ship the exe + that folder together for a fully portable build.
+Create a folder `ZaRoga-data` next to the exe; on launch the app detects it and redirects `backgrounds/settings/logs/temp` inside it. Ship the exe + that folder together for a fully portable build.
 
 ---
 
