@@ -559,6 +559,7 @@ fn restore_installed_target(target: &InstalledTarget) {
 // Steam install discovery
 // ---------------------------------------------------------------------------
 
+#[cfg(windows)]
 fn read_steam_path() -> Option<PathBuf> {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
@@ -567,6 +568,24 @@ fn read_steam_path() -> Option<PathBuf> {
     let steam = hkcu.open_subkey("Software\\Valve\\Steam").ok()?;
     let path: String = steam.get_value("SteamPath").ok()?;
     Some(PathBuf::from(path))
+}
+
+#[cfg(target_os = "linux")]
+fn read_steam_path() -> Option<PathBuf> {
+    let home = dirs::home_dir()?;
+    [
+        home.join(".local/share/Steam"),
+        home.join(".steam/steam"),
+        home.join(".steam/root"),
+        home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+    ]
+    .into_iter()
+    .find(|path| path.is_dir())
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn read_steam_path() -> Option<PathBuf> {
+    None
 }
 
 fn default_dota_path(steam_path: &Path) -> Option<PathBuf> {
@@ -622,6 +641,7 @@ fn locate_dota_in_library_folders(steam_path: &Path) -> Option<PathBuf> {
 /// Locate the most relevant `localconfig.vdf`. There may be multiple
 /// `userdata/<id>` folders; prefer one whose config actually contains a `570`
 /// app entry, otherwise the most recently modified.
+#[cfg(windows)]
 fn steam_active_user_id() -> Option<String> {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
@@ -634,6 +654,13 @@ fn steam_active_user_id() -> Option<String> {
     } else {
         Some(id.to_string())
     }
+}
+
+#[cfg(not(windows))]
+fn steam_active_user_id() -> Option<String> {
+    // There is no Linux registry equivalent. Returning None deliberately selects
+    // the existing userdata scan below, which finds a config containing app 570.
+    None
 }
 
 fn find_localconfig(steam_path: &Path) -> Option<PathBuf> {
