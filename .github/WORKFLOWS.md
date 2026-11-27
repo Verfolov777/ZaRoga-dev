@@ -7,7 +7,9 @@ This repository has two workflows. They build the app on GitHub-hosted runners; 
 | **Build** | `workflows/build.yml` | Every push to `main`, every pull request targeting `main`, or manually | Windows NSIS installer and Linux `.deb`/`.AppImage` as **workflow artifacts**, unsigned | **No** |
 | **Release** | `workflows/release.yml` | Push of a tag matching `v*` (for example `v0.5.3`), or manually | Signed installers, updater signatures, `latest.json`, and a **draft GitHub release** | **Yes, draft only** |
 
-Both workflows build **Windows x64** and **Linux x64** in parallel. A failure on one OS does not cancel the other (`fail-fast: false`). Builds normally take tens of minutes; subsequent runs are faster when the Rust/npm caches are warm.
+Both workflows build **Windows x64** and **Linux x64**. A failure on one OS does not cancel the other (`fail-fast: false`). Builds normally take tens of minutes; subsequent runs are faster when the Rust/npm caches are warm.
+
+> **Linux status: experimental.** The Linux build compiles successfully, but background installation into Dota 2 via Proton/Wine has not been verified. Do not publish Linux artifacts as the primary release until manually tested.
 
 ---
 
@@ -22,11 +24,20 @@ Nothing. **Build** uses no secrets and does not publish anything.
 ### Required before running Release
 
 1. Open **Settings → Actions → General → Workflow permissions** and select **Read and write permissions** if releases cannot be created.
-2. Open **Settings → Secrets and variables → Actions → Secrets** and add:
+
+2. **Create a GitHub Environment** (recommended for secret isolation):
+   - Go to **Settings → Environments → New environment**, name it `release`.
+   - Enable **Required reviewers** and add the repository owner/maintainers.
+   - Optionally restrict deployment branches to `release` and tags `v*`.
+   - Add the secrets below to this environment instead of repository-level secrets.
+   - **Note:** Environment secrets in private repositories require **GitHub Pro / Team / Enterprise**.
+
+3. Open **Settings → Secrets and variables → Actions → Secrets** (or the `release` environment's secrets) and add:
    - `TAURI_SIGNING_PRIVATE_KEY` — the **contents** of the existing `zaroga.key` updater private key, not a Windows file path. Never commit this key.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — the key password, if one is set.
-3. If the release must go to the public repository `Verfolov777/ZaRoga` (as described in `RELEASING.md`), also add:
-   - Secret `RELEASE_TOKEN`: a personal access token with **contents: write** access to `Verfolov777/ZaRoga`. The automatic `GITHUB_TOKEN` cannot write to another repository.
+
+4. If the release must go to the public repository `Verfolov777/ZaRoga` (as described in `RELEASING.md`), also add:
+   - Secret `RELEASE_TOKEN`: a **fine-grained** personal access token with **only** `Contents: Read & Write` on `Verfolov777/ZaRoga`. Do not grant Actions, Secrets, or Administration access. Rotate this token regularly (every 90 days). The automatic `GITHUB_TOKEN` cannot write to another repository.
    - Under **Variables**, add `RELEASE_OWNER=Verfolov777`, `RELEASE_REPO=ZaRoga`, and `RELEASE_COMMITISH=<default branch of ZaRoga, usually main>`. The last value is required because a tag in the public repository cannot point at a commit that exists only in `ZaRoga-dev`.
 
 If the variables are omitted, the draft release is created in the repository where the workflow runs. In that case it will **not** update the app's configured updater feed.
@@ -56,6 +67,8 @@ You need write access to the repository to see the **Run workflow** button. Do n
 
 Open the completed run and scroll to **Artifacts**. Names start with `Windows x64-...` and `Linux x64-...`. Artifact retention is controlled by the repository's GitHub settings.
 
+> **Linux artifacts are experimental.** They compile successfully, but background installation into Dota 2 via Proton/Wine is unverified. Test manually before distributing.
+
 CI bundles are intentionally **unsigned** (`--no-sign`), so updater `.sig` files and `latest.json` are not expected here. Test the application/installer itself, not automatic updates.
 
 ---
@@ -69,11 +82,11 @@ Run this only for an actual release, not to test compilation.
    - **Tag trigger:** create and push `vX.Y.Z`, where `X.Y.Z` matches the version in the config.
    - **Manual trigger:** **Actions → Release → Run workflow**, normally from `main`.
 3. The short **Check signing secrets** job runs first. If it fails, ask an admin to configure the secrets; this avoids wasting a long build.
-4. Wait for **both** platform jobs to finish. They upload assets to the same draft release and merge their platform entries into `latest.json`.
+4. Wait for **both** platform jobs to finish. They run sequentially (`max-parallel: 1`) to avoid a race condition when both update `latest.json`. Each job uploads its assets and merges its platform entry into the shared `latest.json`.
 5. Open **Releases**, find the draft named `ZaRoga X.Y.Z`, and verify at least:
    - Windows NSIS installer and its `.sig`;
-   - Linux `.deb`/`.AppImage` and their signatures;
-   - portable binaries;
+   - Linux `.deb`/`.AppImage` and their signatures (**experimental** — verify manually before publishing);
+   - Windows portable exe (built separately with `--no-bundle`);
    - `latest.json` containing both `windows-x86_64` and `linux-x86_64` entries.
 6. Edit the notes if needed and **publish** the release. Mark it as **Latest** if it is the current stable version.
 7. If publishing to `Verfolov777/ZaRoga`, verify `https://github.com/Verfolov777/ZaRoga/releases/latest/download/latest.json` in a browser. Only then will installed apps see the update.

@@ -71,6 +71,8 @@ gh release create vX.Y.Z --repo Verfolov777/ZaRoga --title "ZaRoga X.Y.Z" --note
 
 Mark the release as latest; the updater endpoint resolves `releases/latest`.
 
+> **Linux artifacts:** The CI builds `.deb` and `.AppImage` packages, but background installation into Dota 2 via Proton/Wine has not been verified. Treat Linux releases as experimental until manually tested.
+
 ## Notes
 
 - Never commit the private key or its password.
