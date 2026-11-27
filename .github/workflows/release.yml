@@ -7,13 +7,16 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# Минимальные права по умолчанию; write только у publish-tauri.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   precheck:
     name: Check signing secrets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       # Без приватного ключа tauri build упадёт ПОСЛЕ долгой компиляции
       # (createUpdaterArtifacts=true + plugins.updater.pubkey требуют подпись).
@@ -32,8 +35,15 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
+    # Секреты доступны только после одобрения required reviewers (если настроено).
+    environment: release
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
+      # Сериализация jobs: Windows и Linux оба обновляют один latest.json.
+      # Параллельное выполнение вызывает гонку — последняя запись затирает предыдущую.
+      max-parallel: 1
       matrix:
         include:
           - name: Windows x64
@@ -46,16 +56,16 @@ jobs:
             prefer_nsis: false
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           targets: ${{ matrix.platform == 'ubuntu-22.04' && 'x86_64-unknown-linux-gnu' || 'x86_64-pc-windows-msvc' }}
 
@@ -73,7 +83,7 @@ jobs:
             xdg-utils
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: './src-tauri -> target'
           key: ${{ matrix.platform }}-${{ hashFiles('src-tauri/Cargo.lock') }}
@@ -83,8 +93,8 @@ jobs:
 
       # Сборка фронтенда выполняется через beforeBuildCommand в tauri.conf.json.
 
-      - name: Build and publish Tauri app
-        uses: tauri-apps/tauri-action@v1
+      - name: Build and publish Tauri app (bundles)
+        uses: tauri-apps/tauri-action@944946e3e4cac6603d1fe8f514171e9ecd3c78aa # v1
         env:
           # Для публикации в ДРУГОЙ репозиторий (по RELEASING.md это Verfolov777/ZaRoga)
           # нужен PAT с правом contents:write на него — GITHUB_TOKEN туда доступа не имеет.
@@ -108,9 +118,32 @@ jobs:
           prerelease: false
           generateReleaseNotes: true
           args: ${{ matrix.args }}
-          uploadPlainBinary: true
+          uploadPlainBinary: false
           uploadWorkflowArtifacts: true
           workflowArtifactNamePattern: '${{ matrix.name }}-[bundle]'
           uploadUpdaterJson: true
           updaterJsonPreferNsis: ${{ matrix.prefer_nsis }}
           retryAttempts: 3
+
+      # Portable exe собираем отдельно с --no-bundle, как рекомендует tauri-action.
+      # uploadPlainBinary: true корректно работает только в этом режиме.
+      - name: Build Windows portable exe
+        if: matrix.platform == 'windows-latest'
+        uses: tauri-apps/tauri-action@944946e3e4cac6603d1fe8f514171e9ecd3c78aa # v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          owner: ${{ vars.RELEASE_OWNER }}
+          repo: ${{ vars.RELEASE_REPO }}
+          releaseCommitish: ${{ vars.RELEASE_COMMITISH }}
+          tagName: v__VERSION__
+          releaseName: 'ZaRoga __VERSION__'
+          releaseDraft: true
+          prerelease: false
+          args: --target x86_64-pc-windows-msvc --no-bundle
+          uploadPlainBinary: true
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: 'Windows x64-portable'
+          uploadUpdaterJson: false

@@ -9,6 +9,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Отменять устаревшие запуски при новых коммитах в PR/ветку.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -30,16 +35,16 @@ jobs:
             args: --bundles deb,appimage
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         # Цель не указываем: собираем под host-платформу раннера,
         # rust-toolchain уже ставит host target автоматически.
 
@@ -57,7 +62,7 @@ jobs:
             xdg-utils
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: './src-tauri -> target'
           key: ${{ matrix.platform }}-${{ hashFiles('src-tauri/Cargo.lock') }}
@@ -69,7 +74,7 @@ jobs:
       # beforeBuildCommand = "npm run build", tauri-action выполнит его сам.
 
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v1
+        uses: tauri-apps/tauri-action@944946e3e4cac6603d1fe8f514171e9ecd3c78aa # v1
         with:
           # projectPath не указываем: стандартный layout (package.json в корне +
           # src-tauri/) определяется автоматически, npm tauri берётся из devDependencies.
