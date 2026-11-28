@@ -32,9 +32,18 @@ Nothing. **Build** uses no secrets and does not publish anything.
    - Add the secrets below to this environment instead of repository-level secrets.
    - **Note:** Environment secrets in private repositories require **GitHub Pro / Team / Enterprise**.
 
+   **Approval workflow:** When required reviewers are configured, each job with `environment: release` needs separate approval:
+   - `precheck` job (validates secrets before building)
+   - `Windows x64` build job
+   - `Linux x64` build job
+
+   This means **3 approvals per release**. If this is too many for your workflow, store the signing key in **repository secrets** instead of environment secrets, and keep only `RELEASE_TOKEN` in the environment. The `precheck` job will then read the repository-level key without needing approval.
+
 3. Open **Settings → Secrets and variables → Actions → Secrets** (or the `release` environment's secrets) and add:
    - `TAURI_SIGNING_PRIVATE_KEY` — the **contents** of the existing `zaroga.key` updater private key, not a Windows file path. Never commit this key.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — the key password, if one is set.
+
+   **Note:** The `precheck` job has `environment: release` and will see secrets from either the environment or repository level. If you store the key in repository secrets, `precheck` works without approval; `publish-tauri` jobs will still need approval to access `RELEASE_TOKEN` from the environment.
 
 4. If the release must go to the public repository `Verfolov777/ZaRoga` (as described in `RELEASING.md`), also add:
    - Secret `RELEASE_TOKEN`: a **fine-grained** personal access token with **only** `Contents: Read & Write` on `Verfolov777/ZaRoga`. Do not grant Actions, Secrets, or Administration access. Rotate this token regularly (every 90 days). The automatic `GITHUB_TOKEN` cannot write to another repository.
