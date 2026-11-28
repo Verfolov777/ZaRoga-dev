@@ -2,6 +2,8 @@
 
 Releases are published to the public repository `Verfolov777/ZaRoga`; the source stays in `Verfolov777/ZaRoga-dev`.
 
+For the GitHub Actions build/release process, required secrets, and manual run instructions, see [`.github/WORKFLOWS.md`](.github/WORKFLOWS.md). The manual process below remains the fallback.
+
 ## 1. Bump the version
 
 Update the same version in:
@@ -68,6 +70,8 @@ gh release create vX.Y.Z --repo Verfolov777/ZaRoga --title "ZaRoga X.Y.Z" --note
 ```
 
 Mark the release as latest; the updater endpoint resolves `releases/latest`.
+
+> **Linux artifacts:** The CI builds `.deb` and `.AppImage` packages, but background installation into Dota 2 via Proton/Wine has not been verified. Treat Linux releases as experimental until manually tested.
 
 ## Notes
 
