@@ -6,7 +6,9 @@ Built on **Tauri v2 (Rust)** + **React 18 / TypeScript / TailwindCSS / Zustand**
 
 > For a polished, user-facing overview see [`DESCRIPTION.md`](DESCRIPTION.md) (Russian).
 
-> ⚠️ This is a cosmetic modding tool. It does not inject code, does not touch ranked/network gameplay, and ships no copyrighted content (recipes reference sources by id/hash, never by content).
+> ⚠️ This is a cosmetic modding tool. It does not inject code and does not touch ranked/network gameplay. It bundles compiled Panorama resources for Dota 2 compatibility; Dota 2 and Valve assets remain Valve's property. User videos, music and other media are not part of this repository.
+>
+> License: see [NOTICE.md](NOTICE.md). No license is granted unless a `LICENSE` file is added.
 
 ---
 
